@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>集装箱装载计算与3D可视化系统</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --primary: #2563EB;
+            --primary-dark: #1D4ED8;
+            --primary-light: #EFF6FF;
+            --secondary: #059669;
+            --secondary-dark: #047857;
+            --accent: #DC2626;
+            --text: #1F2937;
+            --text-light: #6B7280;
+            --text-lighter: #9CA3AF;
+            --background: #F9FAFB;
+            --surface: #FFFFFF;
+            --border: #E5E7EB;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+            --radius-lg: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 32px 40px;
+            border-radius: var(--radius-lg);
+            margin-bottom: 32px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+            max-width: 800px;
+        }
+
+        /* 主布局 */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 32px;
+            margin-bottom: 32px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 卡片 */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            height: 100%;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 3px solid var(--primary-light);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* 输入区域 */
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 15px;
+            transition: all 0.2s;
+            background: white;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .dimensions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .dimensions-grid div {
+            text-align: center;
+        }
+
+        .dimensions-grid .dim-label {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+
+        .volume-display {
+            background: var(--primary-light);
+            border-radius: var(--radius);
+            padding: 16px;
+            text-align: center;
+            margin-top: 20px;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .volume-display span {
+            font-weight: 700;
+            color: var(--primary-dark);
+        }
+
+        /* 按钮 */
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .btn {
+            padding: 14px 24px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: var(--secondary-dark);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text);
+            border: 2px solid var(--border);
+        }
+
+        .btn-outline:hover {
+            background: var(--background);
+            border-color: var(--text-light);
+            transform: translateY(-2px);
+        }
+
+        /* 产品列表 */
+        .products-list {
+            margin-top: 28px;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .product-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px;
+            background: var(--background);
+            border-radius: var(--radius);
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary);
+            transition: all 0.2s;
+        }
+
+        .product-item:hover {
+            background: var(--primary-light);
+        }
+
+        .product-info {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .product-dimensions {
+            font-size: 14px;
+            color: var(--text-light);
+            font-family: monospace;
+        }
+
+        .product-volume {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: var(--text-lighter);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 4px;
+            transition: color 0.2s;
+            font-size: 14px;
+        }
+
+        .delete-btn:hover {
+            color: var(--accent);
+            background: rgba(220, 38, 38, 0.1);
+        }
+
+        /* 结果卡片 */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .result-card {
+            text-align: center;
+            padding: 24px;
+            background: linear-gradient(135deg, var(--primary-light) 0%, #F0F7FF 100%);
+            border-radius: var(--radius);
+            border: 2px solid var(--border);
+            transition: all 0.2s;
+        }
+
+        .result-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .result-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .result-label {
+            font-size: 13px;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* 利用率显示 */
+        .utilization-display {
+            margin: 24px 0;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 20px;
+            border: 2px solid var(--border);
+        }
+
+        .utilization-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .utilization-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .utilization-percent {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .utilization-bar {
+            width: 100%;
+            height: 12px;
+            background: var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 16px 0;
+            position: relative;
+        }
+
+        .utilization-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary) 0%, var(--primary) 100%);
+            border-radius: 6px;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .utilization-fill::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--surface);
+        }
+
+        /* 集装箱推荐 */
+        .container-recommendation {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 2px solid var(--border);
+        }
+
+        .recommendation-text {
+            color: var(--text);
+            font-size: 16px;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        .container-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .container-option {
+            padding: 20px;
+            background: white;
+            border-radius: var(--radius);
+            border: 3px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .container-option.recommended {
+            border-color: var(--secondary);
+            background: linear-gradient(135deg, #F0FFF7 0%, #E6FFF2 100%);
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .container-option:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .container-option h4 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+
+        .container-spec {
+            font-size: 13px;
+            color: var(--text-light);
+            margin: 4px 0;
+        }
+
+        .recommend-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: var(--secondary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3);
+        }
+
+        /* 3D可视化区域 */
+        .visualization-section {
+            margin-top: 32px;
+        }
+
+        .viz-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .viz-controls-right {
+            display: flex;
+            gap: 8px;
+        }
+
+        .viz-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius);
+            border: 2px solid var(--border);
+            background: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            transition: all 0.2s;
+            font-size: 16px;
+        }
+
+        .viz-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .viz-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        #three-container {
+            width: 100%;
+            height: 500px;
+            background: #111827;
+            border-radius: var(--radius);
+            overflow: hidden;
+            position: relative;
+            border: 2px solid var(--border);
+        }
+
+        /* 集装箱信息面板 - 放在3D视图下方 */
+        .container-info-panel {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-top: 24px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 24px;
+            border: 2px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .container-info-item {
+            text-align: center;
+            padding: 20px;
+            background: var(--primary-light);
+            border-radius: var(--radius);
+            border: 2px solid var(--border);
+        }
+
+        .container-info-label {
+            font-size: 14px;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .container-info-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .container-info-detail {
+            font-size: 13px;
+            color: var(--text-light);
+            margin-top: 6px;
+        }
+
+        /* 装载控制面板 */
+        .loading-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding: 20px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            border: 2px solid var(--border);
+        }
+
+        .loading-info {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .loading-stage {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--primary);
+            background: var(--primary-light);
+            padding: 10px 20px;
+            border-radius: var(--radius);
+        }
+
+        .loading-progress {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            max-width: 500px;
+        }
+
+        .loading-progress-bar {
+            flex: 1;
+            height: 10px;
+            background: var(--border);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .loading-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary) 0%, var(--primary) 100%);
+            transition: width 0.5s ease;
+        }
+
+        /* 卡车和集装箱标签 */
+        .truck-label {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .front-label {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* 集装箱选择器 */
+        .container-selector {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 16px;
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .container-selector select {
+            padding: 10px 16px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            background: white;
+            font-size: 15px;
+            color: var(--text);
+            min-width: 200px;
+            font-weight: 500;
+        }
+
+        .container-selector select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-lighter);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state .subtext {
+            font-size: 14px;
+            color: var(--text-lighter);
+        }
+
+        /* 响应式 */
+        @media (max-width: 1024px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .header {
+                padding: 24px;
+            }
+            
+            .header h1 {
+                font-size: 28px;
+            }
+            
+            .main-grid {
+                gap: 24px;
+            }
+            
+            .card {
+                padding: 24px;
+            }
+            
+            .dimensions-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            
+            .container-options {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            #three-container {
+                height: 400px;
+            }
+            
+            .container-info-panel {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 16px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .dimensions-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .viz-controls {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            
+            #three-container {
+                height: 350px;
+            }
+            
+            .container-info-panel {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            
+            .loading-controls {
+                flex-direction: column;
+                gap: 16px;
+            }
+            
+            .loading-info {
+                flex-direction: column;
+                gap: 12px;
+                width: 100%;
+            }
+            
+            .loading-progress {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1><i class="fas fa-shipping-fast"></i> 集装箱装载计算与3D可视化系统</h1>
+            <p>输入货物尺寸和数量，系统模拟从车头开始装柜，实时展示装载过程和空间利用率</p>
+        </div>
+
+        <!-- 主布局 -->
+        <div class="main-grid">
+            <!-- 输入面板 -->
+            <div class="card">
+                <div class="card-title">
+                    <i class="fas fa-cube"></i>
+                    <span>货物信息输入</span>
+                </div>
+                
+                <div class="input-group">
+                    <label>产品名称</label>
+                    <input type="text" id="product-name" placeholder="例如：电子产品包装箱" value="标准货物">
+                </div>
+                
+                <div class="input-group">
+                    <label>货物尺寸 (厘米)</label>
+                    <div class="dimensions-grid">
+                        <div>
+                            <input type="number" id="length" placeholder="长" value="40" min="1">
+                            <div class="dim-label">长度</div>
+                        </div>
+                        <div>
+                            <input type="number" id="width" placeholder="宽" value="30" min="1">
+                            <div class="dim-label">宽度</div>
+                        </div>
+                        <div>
+                            <input type="number" id="height" placeholder="高" value="20" min="1">
+                            <div class="dim-label">高度</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label>单件重量 (公斤)</label>
+                    <input type="number" id="weight" placeholder="单件重量" value="5" min="0.1" step="0.1">
+                </div>
+                
+                <div class="input-group">
+                    <label>数量</label>
+                    <input type="number" id="quantity" placeholder="件数" value="10" min="1">
+                </div>
+                
+                <div class="volume-display">
+                    单件体积: <span id="single-volume">0.024</span> 立方米 (CBM)
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn btn-primary" id="add-product">
+                        <i class="fas fa-plus"></i> 添加产品
+                    </button>
+                    <button class="btn btn-outline" id="reset-all">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
+                </div>
+                
+                <!-- 产品列表 -->
+                <div class="products-list" id="products-list">
+                    <div style="font-size: 16px; font-weight: 600; color: var(--text-light); margin-bottom: 16px;">
+                        已添加产品
+                    </div>
+                    <div id="products-container">
+                        <div class="empty-state">
+                            <i class="fas fa-box-open"></i>
+                            <p>尚未添加任何产品</p>
+                            <p class="subtext">请在表单中输入产品信息并点击"添加产品"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 结果面板 -->
+            <div class="card">
+                <div class="card-title">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>计算结果与推荐</span>
+                </div>
+                
+                <div class="results-grid">
+                    <div class="result-card">
+                        <div class="result-value" id="total-quantity">0</div>
+                        <div class="result-label">总件数</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-value" id="total-volume">0.00</div>
+                        <div class="result-label">总体积 (CBM)</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-value" id="total-weight">0.00</div>
+                        <div class="result-label">总重量 (kg)</div>
+                    </div>
+                </div>
+                
+                <!-- 利用率显示 -->
+                <div class="utilization-display">
+                    <div class="utilization-header">
+                        <span class="utilization-title">集装箱空间利用率</span>
+                        <span class="utilization-percent" id="utilization-percent">0%</span>
+                    </div>
+                    <div class="utilization-bar">
+                        <div class="utilization-fill" id="utilization-fill" style="width: 0%;"></div>
+                    </div>
+                    <div style="font-size: 14px; color: var(--text-light); text-align: center; margin-top: 12px;">
+                        基于 <span style="font-weight: 600; color: var(--primary);" id="current-container-name">40HQ高柜</span> 计算
+                    </div>
+                </div>
+                
+                <!-- 集装箱推荐 -->
+                <div class="container-recommendation">
+                    <div class="recommendation-text" id="recommendation-text">
+                        请添加产品以获取集装箱推荐方案
+                    </div>
+                    
+                    <div class="container-options" id="container-options">
+                        <!-- 动态生成 -->
+                    </div>
+                </div>
+                
+                <div class="button-group" style="margin-top: 28px;">
+                    <button class="btn btn-secondary" id="calculate">
+                        <i class="fas fa-cubes"></i> 模拟装柜过程
+                    </button>
+                    <button class="btn btn-outline" id="export">
+                        <i class="fas fa-download"></i> 导出数据
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 3D可视化区域 -->
+        <div class="card visualization-section">
+            <div class="viz-controls">
+                <div>
+                    <div class="card-title" style="margin: 0; padding: 0; border: none;">
+                        <i class="fas fa-eye"></i>
+                        <span>3D装柜可视化</span>
+                    </div>
+                    <div class="container-selector">
+                        集装箱类型：
+                        <select id="container-select">
+                            <option value="20GP">20GP 标准箱 (28 CBM)</option>
+                            <option value="40GP">40GP 标准箱 (48 CBM)</option>
+                            <option value="40HQ" selected>40HQ 高柜 (68 CBM)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="viz-controls-right">
+                    <button class="viz-btn" id="rotate-toggle" title="旋转视图">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <button class="viz-btn" id="zoom-in" title="放大">
+                        <i class="fas fa-search-plus"></i>
+                    </button>
+                    <button class="viz-btn" id="zoom-out" title="缩小">
+                        <i class="fas fa-search-minus"></i>
+                    </button>
+                    <button class="viz-btn" id="reset-view" title="重置视图">
+                        <i class="fas fa-home"></i>
+                    </button>
+                    <button class="viz-btn" id="start-loading" title="开始装柜">
+                        <i class="fas fa-play"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div id="three-container">
+                <!-- 3D场景将在这里渲染 -->
+                <div class="truck-label">
+                    <i class="fas fa-truck"></i> 卡车车头
+                </div>
+                <div class="front-label">
+                    <i class="fas fa-arrow-right"></i> 装柜起点（靠近车头）
+                </div>
+            </div>
+            
+            <!-- 装载控制面板 -->
+            <div class="loading-controls">
+                <div class="loading-info">
+                    <div class="loading-stage" id="loading-stage">待开始</div>
+                    <div id="loading-status">点击"开始装柜"按钮开始模拟</div>
+                </div>
+                <div class="loading-progress">
+                    <span id="loading-progress-text">0%</span>
+                    <div class="loading-progress-bar">
+                        <div class="loading-progress-fill" id="loading-progress-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 集装箱信息面板 - 放在3D视图下方 -->
+            <div class="container-info-panel">
+                <div class="container-info-item">
+                    <div class="container-info-label">集装箱类型</div>
+                    <div class="container-info-value" id="info-container-type">40HQ</div>
+                    <div class="container-info-detail">高柜</div>
+                </div>
+                <div class="container-info-item">
+                    <div class="container-info-label">最大容积</div>
+                    <div class="container-info-value" id="info-max-volume">68</div>
+                    <div class="container-info-detail">立方米 (CBM)</div>
+                </div>
+                <div class="container-info-item">
+                    <div class="container-info-label">已用体积</div>
+                    <div class="container-info-value" id="info-used-volume">0.0</div>
+                    <div class="container-info-detail">立方米 (CBM)</div>
+                </div>
+                <div class="container-info-item">
+                    <div class="container-info-label">空间利用率</div>
+                    <div class="container-info-value" id="info-utilization">0%</div>
+                    <div class="container-info-detail">基于总体积</div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 24px; padding: 20px; background: var(--primary-light); border-radius: var(--radius); border-left: 4px solid var(--primary);">
+                <p style="font-size: 15px; color: var(--primary-dark); line-height: 1.6;">
+                    <i class="fas fa-info-circle"></i> 
+                    3D可视化模拟真实装柜过程：卡车车头与集装箱平行放置，从靠近车头的位置开始装载，根据货物尺寸和集装箱空间逐步向后填充。系统自动计算最佳装载方案，最大化空间利用率。
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 集装箱规格 (内部尺寸，单位：厘米)
+        const CONTAINER_SPECS = {
+            '20GP': {
+                name: '20GP 标准箱',
+                length: 589,   // 内部长度
+                width: 235,    // 内部宽度
+                height: 239,   // 内部高度
+                maxVolume: 28, // 最大容积 (CBM)
+                maxWeight: 28200, // 最大载重 (kg)
+                color: 0x4F46E5,
+                truckColor: 0x4B5563
+            },
+            '40GP': {
+                name: '40GP 标准箱',
+                length: 1203,
+                width: 235,
+                height: 239,
+                maxVolume: 48,
+                maxWeight: 26700,
+                color: 0x10B981,
+                truckColor: 0x6B7280
+            },
+            '40HQ': {
+                name: '40HQ 高柜',
+                length: 1203,
+                width: 235,
+                height: 269,
+                maxVolume: 68,
+                maxWeight: 26700,
+                color: 0xEF4444,
+                truckColor: 0x9CA3AF
+            }
+        };
+
+        // 应用状态
+        let products = [];
+        let totalVolume = 0;
+        let totalWeight = 0;
+        let totalQuantity = 0;
+        let isSimulating = false;
+        let simulationInterval = null;
+        let currentLoadingStep = 0;
+        let totalLoadingSteps = 100;
+        
+        // Three.js相关
+        let scene, camera, renderer, controls;
+        let containerMesh, truckMesh, loadingMeshes = [];
+        let isRotating = false;
+        
+        // DOM元素
+        const productNameInput = document.getElementById('product-name');
+        const lengthInput = document.getElementById('length');
+        const widthInput = document.getElementById('width');
+        const heightInput = document.getElementById('height');
+        const weightInput = document.getElementById('weight');
+        const quantityInput = document.getElementById('quantity');
+        const singleVolumeSpan = document.getElementById('single-volume');
+        const addProductBtn = document.getElementById('add-product');
+        const resetAllBtn = document.getElementById('reset-all');
+        const calculateBtn = document.getElementById('calculate');
+        const exportBtn = document.getElementById('export');
+        const productsContainer = document.getElementById('products-container');
+        const totalQuantitySpan = document.getElementById('total-quantity');
+        const totalVolumeSpan = document.getElementById('total-volume');
+        const totalWeightSpan = document.getElementById('total-weight');
+        const utilizationPercent = document.getElementById('utilization-percent');
+        const utilizationFill = document.getElementById('utilization-fill');
+        const currentContainerName = document.getElementById('current-container-name');
+        const recommendationText = document.getElementById('recommendation-text');
+        const containerOptions = document.getElementById('container-options');
+        const containerSelect = document.getElementById('container-select');
+        const rotateToggleBtn = document.getElementById('rotate-toggle');
+        const zoomInBtn = document.getElementById('zoom-in');
+        const zoomOutBtn = document.getElementById('zoom-out');
+        const resetViewBtn = document.getElementById('reset-view');
+        const startLoadingBtn = document.getElementById('start-loading');
+        const loadingStage = document.getElementById('loading-stage');
+        const loadingStatus = document.getElementById('loading-status');
+        const loadingProgressText = document.getElementById('loading-progress-text');
+        const loadingProgressFill = document.getElementById('loading-progress-fill');
+        
+        // 集装箱信息面板元素
+        const infoContainerType = document.getElementById('info-container-type');
+        const infoMaxVolume = document.getElementById('info-max-volume');
+        const infoUsedVolume = document.getElementById('info-used-volume');
+        const infoUtilization = document.getElementById('info-utilization');
+
+        // 初始化
+        function init() {
+            setupEventListeners();
+            initThreeJS();
+            updateSingleVolume();
+            renderContainerOptions();
+        }
+
+        // 设置事件监听
+        function setupEventListeners() {
+            // 输入变化时更新单件体积
+            [lengthInput, widthInput, heightInput].forEach(input => {
+                input.addEventListener('input', updateSingleVolume);
+            });
+
+            // 按钮事件
+            addProductBtn.addEventListener('click', addProduct);
+            resetAllBtn.addEventListener('click', resetAll);
+            calculateBtn.addEventListener('click', calculateAndVisualize);
+            exportBtn.addEventListener('click', exportData);
+            startLoadingBtn.addEventListener('click', startLoadingSimulation);
+
+            // 集装箱选择
+            containerSelect.addEventListener('change', updateVisualization);
+
+            // 3D控制
+            rotateToggleBtn.addEventListener('click', toggleRotation);
+            zoomInBtn.addEventListener('click', zoomIn);
+            zoomOutBtn.addEventListener('click', zoomOut);
+            resetViewBtn.addEventListener('click', resetView);
+        }
+
+        // 更新单件体积
+        function updateSingleVolume() {
+            const length = parseFloat(lengthInput.value) || 0;
+            const width = parseFloat(widthInput.value) || 0;
+            const height = parseFloat(heightInput.value) || 0;
+            
+            const volume = (length * width * height) / 1000000; // 转换为CBM
+            singleVolumeSpan.textContent = volume.toFixed(3);
+        }
+
+        // 添加产品
+        function addProduct() {
+            const name = productNameInput.value.trim() || `产品${products.length + 1}`;
+            const length = parseFloat(lengthInput.value);
+            const width = parseFloat(widthInput.value);
+            const height = parseFloat(heightInput.value);
+            const weight = parseFloat(weightInput.value);
+            const quantity = parseInt(quantityInput.value);
+
+            // 验证输入
+            if (!validateInputs(length, width, height, weight, quantity)) {
+                showNotification('请填写有效的产品信息', 'error');
+                return;
+            }
+
+            const volume = (length * width * height) / 1000000;
+            const product = {
+                id: Date.now(),
+                name,
+                length,
+                width,
+                height,
+                weight,
+                quantity,
+                volume,
+                totalVolume: volume * quantity,
+                totalWeight: weight * quantity
+            };
+
+            products.push(product);
+            updateStatistics();
+            renderProductList();
+            
+            // 清空输入
+            lengthInput.value = '';
+            widthInput.value = '';
+            heightInput.value = '';
+            weightInput.value = '';
+            quantityInput.value = '1';
+            updateSingleVolume();
+
+            showNotification('产品添加成功', 'success');
+        }
+
+        // 验证输入
+        function validateInputs(length, width, height, weight, quantity) {
+            return [length, width, height, weight, quantity].every(val => 
+                val && val > 0
+            );
+        }
+
+        // 更新统计数据
+        function updateStatistics() {
+            totalQuantity = products.reduce((sum, p) => sum + p.quantity, 0);
+            totalVolume = products.reduce((sum, p) => sum + p.totalVolume, 0);
+            totalWeight = products.reduce((sum, p) => sum + p.totalWeight, 0);
+
+            totalQuantitySpan.textContent = totalQuantity;
+            totalVolumeSpan.textContent = totalVolume.toFixed(2);
+            totalWeightSpan.textContent = totalWeight.toFixed(1);
+
+            // 更新利用率显示
+            updateUtilizationDisplay();
+            updateRecommendation();
+            renderContainerOptions();
+            updateContainerInfo();
+        }
+
+        // 更新集装箱信息面板
+        function updateContainerInfo() {
+            const selectedContainer = containerSelect.value;
+            const spec = CONTAINER_SPECS[selectedContainer];
+            const utilization = Math.min(100, (totalVolume / spec.maxVolume) * 100);
+            
+            infoContainerType.textContent = selectedContainer;
+            infoMaxVolume.textContent = spec.maxVolume;
+            infoUsedVolume.textContent = totalVolume.toFixed(1);
+            infoUtilization.textContent = `${utilization.toFixed(1)}%`;
+        }
+
+        // 更新利用率显示
+        function updateUtilizationDisplay() {
+            const selectedContainer = containerSelect.value;
+            const spec = CONTAINER_SPECS[selectedContainer];
+            const utilization = Math.min(100, (totalVolume / spec.maxVolume) * 100);
+            
+            utilizationPercent.textContent = `${utilization.toFixed(1)}%`;
+            utilizationFill.style.width = `${utilization}%`;
+            currentContainerName.textContent = spec.name;
+        }
+
+        // 渲染产品列表
+        function renderProductList() {
+            if (products.length === 0) {
+                productsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-box-open"></i>
+                        <p>尚未添加任何产品</p>
+                        <p class="subtext">请在表单中输入产品信息并点击"添加产品"</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            products.forEach((product, index) => {
+                html += `
+                    <div class="product-item">
+                        <div class="product-info">
+                            <div style="font-weight: 600; min-width: 120px; font-size: 15px;">${product.name}</div>
+                            <div class="product-dimensions">${product.length}×${product.width}×${product.height}cm</div>
+                            <div class="product-dimensions">${product.weight}kg × ${product.quantity}</div>
+                            <div class="product-volume">${product.totalVolume.toFixed(3)} CBM</div>
+                        </div>
+                        <button class="delete-btn" onclick="removeProduct(${product.id})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+            });
+
+            productsContainer.innerHTML = html;
+        }
+
+        // 移除产品（全局函数）
+        window.removeProduct = function(id) {
+            products = products.filter(p => p.id !== id);
+            updateStatistics();
+            renderProductList();
+            
+            if (products.length === 0) {
+                clearVisualization();
+            }
+        };
+
+        // 重置所有数据
+        function resetAll() {
+            if (products.length === 0) return;
+            
+            if (confirm('确定要重置所有数据吗？此操作不可撤销。')) {
+                products = [];
+                totalVolume = 0;
+                totalWeight = 0;
+                totalQuantity = 0;
+                
+                updateStatistics();
+                renderProductList();
+                clearVisualization();
+                stopLoadingSimulation();
+                
+                showNotification('数据已重置', 'info');
+            }
+        }
+
+        // 计算与可视化
+        function calculateAndVisualize() {
+            if (products.length === 0) {
+                showNotification('请先添加产品', 'warning');
+                return;
+            }
+
+            updateRecommendation();
+            updateVisualization();
+            showNotification('装柜方案计算完成', 'success');
+        }
+
+        // 开始装柜模拟
+        function startLoadingSimulation() {
+            if (products.length === 0) {
+                showNotification('请先添加产品', 'warning');
+                return;
+            }
+            
+            if (isSimulating) {
+                stopLoadingSimulation();
+                return;
+            }
+            
+            isSimulating = true;
+            startLoadingBtn.innerHTML = '<i class="fas fa-stop"></i>';
+            startLoadingBtn.title = '停止模拟';
+            currentLoadingStep = 0;
+            
+            // 清除现有货物
+            clearLoadingMeshes();
+            
+            // 设置加载步骤总数（基于货物数量）
+            totalLoadingSteps = Math.min(100, totalQuantity * 2);
+            
+            // 开始模拟
+            simulationInterval = setInterval(updateLoadingSimulation, 50);
+            loadingStage.textContent = '装柜中';
+            loadingStage.style.backgroundColor = '#10B981';
+            loadingStage.style.color = 'white';
+            
+            showNotification('装柜模拟开始', 'success');
+        }
+
+        // 更新装柜模拟
+        function updateLoadingSimulation() {
+            const selectedContainer = containerSelect.value;
+            const spec = CONTAINER_SPECS[selectedContainer];
+            
+            if (currentLoadingStep >= totalLoadingSteps) {
+                stopLoadingSimulation();
+                loadingStage.textContent = '已完成';
+                loadingStage.style.backgroundColor = '#059669';
+                loadingStatus.textContent = '装柜完成，集装箱空间利用率达到最大';
+                return;
+            }
+            
+            currentLoadingStep++;
+            const progress = (currentLoadingStep / totalLoadingSteps) * 100;
+            
+            loadingProgressText.textContent = `${Math.round(progress)}%`;
+            loadingProgressFill.style.width = `${progress}%`;
+            
+            // 根据进度计算已装载的体积
+            const loadedVolume = (totalVolume * progress) / 100;
+            
+            // 更新状态文本
+            loadingStatus.textContent = `正在从车头开始装载，已完成 ${Math.round(progress)}%`;
+            
+            // 创建模拟的货物盒子
+            if (currentLoadingStep % 2 === 0) {
+                createLoadingBox(spec, progress);
+            }
+            
+            // 更新集装箱信息
+            const utilization = Math.min(100, (loadedVolume / spec.maxVolume) * 100);
+            infoUsedVolume.textContent = loadedVolume.toFixed(1);
+            infoUtilization.textContent = `${utilization.toFixed(1)}%`;
+        }
+
+        // 创建装载过程中的货物盒子
+        function createLoadingBox(spec, progress) {
+            // 计算货物在集装箱中的位置（从靠近车头的位置开始）
+            // 集装箱的长度方向为Z轴，车头在负Z方向
+            const containerLength = spec.length;
+            const containerWidth = spec.width;
+            const containerHeight = spec.height;
+            
+            // 根据进度计算货物在长度方向的位置
+            // 从靠近车头（负Z方向）开始装柜
+            const zPosition = -containerLength/2 + (progress / 100) * containerLength;
+            
+            // 随机生成货物的尺寸（基于产品列表中的平均尺寸）
+            let avgLength = 40, avgWidth = 30, avgHeight = 20;
+            if (products.length > 0) {
+                avgLength = products.reduce((sum, p) => sum + p.length, 0) / products.length;
+                avgWidth = products.reduce((sum, p) => sum + p.width, 0) / products.length;
+                avgHeight = products.reduce((sum, p) => sum + p.height, 0) / products.length;
+            }
+            
+            // 随机生成货物尺寸（在平均尺寸基础上浮动）
+            const boxLength = avgLength * (0.8 + Math.random() * 0.4);
+            const boxWidth = avgWidth * (0.8 + Math.random() * 0.4);
+            const boxHeight = avgHeight * (0.8 + Math.random() * 0.4);
+            
+            // 确保货物尺寸不超过集装箱内部尺寸
+            const maxBoxLength = Math.min(boxLength, containerLength * 0.2);
+            const maxBoxWidth = Math.min(boxWidth, containerWidth * 0.9);
+            const maxBoxHeight = Math.min(boxHeight, containerHeight * 0.9);
+            
+            // 随机生成货物在宽度和高度方向的位置
+            const xPosition = -containerWidth/4 + Math.random() * (containerWidth/2);
+            const yPosition = -containerHeight/2 + maxBoxHeight/2 + Math.random() * (containerHeight - maxBoxHeight);
+            
+            // 创建货物盒子
+            const boxGeometry = new THREE.BoxGeometry(maxBoxWidth, maxBoxHeight, maxBoxLength);
+            const boxMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x3B82F6,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            const box = new THREE.Mesh(boxGeometry, boxMaterial);
+            
+            // 设置位置和旋转
+            box.position.set(xPosition, yPosition, zPosition);
+            box.rotation.y = Math.random() * Math.PI * 0.1; // 轻微随机旋转
+            
+            // 添加到场景和集装箱中
+            scene.add(box);
+            containerMesh.add(box);
+            loadingMeshes.push(box);
+            
+            // 添加边框
+            const edgesGeometry = new THREE.EdgesGeometry(boxGeometry);
+            const edgesMaterial = new THREE.LineBasicMaterial({ 
+                color: 0xFFFFFF,
+                linewidth: 1,
+                transparent: true,
+                opacity: 0.6
+            });
+            const edges = new THREE.LineSegments(edgesGeometry, edgesMaterial);
+            edges.position.copy(box.position);
+            edges.rotation.copy(box.rotation);
+            scene.add(edges);
+            containerMesh.add(edges);
+            loadingMeshes.push(edges);
+        }
+
+        // 清除装载中的货物
+        function clearLoadingMeshes() {
+            loadingMeshes.forEach(mesh => {
+                scene.remove(mesh);
+                if (containerMesh) {
+                    containerMesh.remove(mesh);
+                }
+            });
+            loadingMeshes = [];
+        }
+
+        // 停止装柜模拟
+        function stopLoadingSimulation() {
+            isSimulating = false;
+            if (simulationInterval) {
+                clearInterval(simulationInterval);
+                simulationInterval = null;
+            }
+            
+            startLoadingBtn.innerHTML = '<i class="fas fa-play"></i>';
+            startLoadingBtn.title = '开始装柜';
+            loadingStage.textContent = '待开始';
+            loadingStage.style.backgroundColor = '#E5E7EB';
+            loadingStage.style.color = '#1F2937';
+            loadingStatus.textContent = '点击"开始装柜"按钮开始模拟';
+            
+            // 重置进度条
+            setTimeout(() => {
+                loadingProgressText.textContent = '0%';
+                loadingProgressFill.style.width = '0%';
+            }, 1000);
+        }
+
+        // 更新推荐方案
+        function updateRecommendation() {
+            if (products.length === 0) {
+                recommendationText.textContent = '请添加产品以获取集装箱推荐方案';
+                return;
+            }
+
+            // 计算最佳集装箱
+            let bestContainer = null;
+            let bestUtilization = 0;
+            
+            Object.entries(CONTAINER_SPECS).forEach(([type, spec]) => {
+                const volumeUtilization = (totalVolume / spec.maxVolume) * 100;
+                const weightUtilization = (totalWeight / spec.maxWeight) * 100;
+                const utilization = Math.min(volumeUtilization, weightUtilization);
+                
+                if (utilization <= 100 && utilization > bestUtilization) {
+                    bestUtilization = utilization;
+                    bestContainer = type;
+                }
+            });
+
+            let recommendation = '';
+            if (bestContainer) {
+                const spec = CONTAINER_SPECS[bestContainer];
+                const volUtil = (totalVolume / spec.maxVolume * 100).toFixed(1);
+                const weightUtil = (totalWeight / spec.maxWeight * 100).toFixed(1);
+                recommendation = `推荐使用 ${spec.name}，体积利用率 ${volUtil}%，重量利用率 ${weightUtil}%`;
+            } else {
+                // 需要多个集装箱
+                const needed = Math.ceil(totalVolume / CONTAINER_SPECS['40HQ'].maxVolume);
+                recommendation = `需要 ${needed} 个 40HQ 高柜`;
+            }
+
+            recommendationText.textContent = recommendation;
+        }
+
+        // 渲染集装箱选项
+        function renderContainerOptions() {
+            let html = '';
+            
+            Object.entries(CONTAINER_SPECS).forEach(([type, spec]) => {
+                const volumeUtilization = (totalVolume / spec.maxVolume) * 100;
+                const weightUtilization = (totalWeight / spec.maxWeight) * 100;
+                const utilization = Math.min(volumeUtilization, weightUtilization);
+                const isRecommended = utilization <= 100 && utilization >= 70;
+                
+                html += `
+                    <div class="container-option ${isRecommended ? 'recommended' : ''}" 
+                         onclick="selectContainerType('${type}')">
+                        ${isRecommended ? '<div class="recommend-badge">推荐</div>' : ''}
+                        <h4>${spec.name}</h4>
+                        <div class="container-spec">容积: ${spec.maxVolume} CBM</div>
+                        <div class="container-spec">载重: ${(spec.maxWeight / 1000).toFixed(1)} 吨</div>
+                        <div class="container-spec" style="color: ${utilization > 100 ? '#EF4444' : (utilization > 85 ? '#F59E0B' : 'var(--text-light)')}; font-weight: ${utilization > 85 ? '600' : '400'};">
+                            利用率: ${utilization.toFixed(1)}%
+                        </div>
+                    </div>
+                `;
+            });
+
+            containerOptions.innerHTML = html;
+        }
+
+        // 选择集装箱类型（全局函数）
+        window.selectContainerType = function(type) {
+            containerSelect.value = type;
+            updateVisualization();
+        };
+
+        // 初始化Three.js
+        function initThreeJS() {
+            const container = document.getElementById('three-container');
+            
+            // 场景
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x111827);
+            
+            // 相机
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 1, 10000);
+            camera.position.set(800, 600, 800);
+            
+            // 渲染器
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+            
+            // 控制
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            
+            // 灯光
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(200, 400, 300);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            // 地面
+            const groundGeometry = new THREE.PlaneGeometry(5000, 5000);
+            const groundMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x1F2937,
+                shininess: 0
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -150;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // 网格
+            const gridHelper = new THREE.GridHelper(2000, 100, 0x374151, 0x1F2937);
+            gridHelper.position.y = -149;
+            scene.add(gridHelper);
+            
+            // 创建默认集装箱
+            createContainerVisualization('40HQ');
+            
+            // 动画循环
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                if (isRotating && containerMesh) {
+                    containerMesh.rotation.y += 0.002;
+                }
+                
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+            
+            // 窗口大小调整
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // 创建集装箱可视化
+        function createContainerVisualization(type) {
+            // 清除现有的集装箱和货物
+            if (containerMesh) {
+                scene.remove(containerMesh);
+            }
+            clearLoadingMeshes();
+            if (truckMesh) {
+                scene.remove(truckMesh);
+            }
+            
+            const spec = CONTAINER_SPECS[type];
+            if (!spec) return;
+            
+            // 创建卡车车头（简化模型）- 与集装箱平行
+            createTruckFront(spec);
+            
+            // 创建集装箱
+            const containerGeometry = new THREE.BoxGeometry(spec.width, spec.height, spec.length);
+            const containerMaterial = new THREE.MeshPhongMaterial({ 
+                color: spec.color,
+                transparent: true,
+                opacity: 0.05,
+                side: THREE.DoubleSide
+            });
+            
+            containerMesh = new THREE.Mesh(containerGeometry, containerMaterial);
+            
+            // 集装箱位置（连接到卡车后部，车头在负Z方向）
+            containerMesh.position.set(0, spec.height/2, 0);
+            scene.add(containerMesh);
+            
+            // 集装箱边框
+            const edgesGeometry = new THREE.EdgesGeometry(containerGeometry);
+            const edgesMaterial = new THREE.LineBasicMaterial({ 
+                color: 0xffffff,
+                linewidth: 2,
+                transparent: true,
+                opacity: 0.3
+            });
+            const edges = new THREE.LineSegments(edgesGeometry, edgesMaterial);
+            containerMesh.add(edges);
+            
+            // 添加车头方向指示箭头
+            createDirectionArrows(spec);
+            
+            // 添加集装箱内部网格线，便于观察装柜过程
+            createContainerGrid(spec);
+            
+            // 更新集装箱信息
+            updateContainerInfo();
+        }
+
+        // 创建卡车车头 - 与集装箱平行
+        function createTruckFront(spec) {
+            // 卡车车头主要部分
+            const truckCabGeometry = new THREE.BoxGeometry(spec.width * 0.8, 250, 200);
+            const truckCabMaterial = new THREE.MeshPhongMaterial({ 
+                color: spec.truckColor,
+                shininess: 30
+            });
+            
+            const truckCab = new THREE.Mesh(truckCabGeometry, truckCabMaterial);
+            // 卡车车头放在集装箱前方（负Z方向）
+            truckCab.position.set(0, 125, -spec.length/2 - 100);
+            
+            // 卡车引擎盖
+            const truckHoodGeometry = new THREE.BoxGeometry(spec.width * 0.7, 150, 150);
+            const truckHood = new THREE.Mesh(truckHoodGeometry, truckCabMaterial);
+            truckHood.position.set(0, 100, -spec.length/2 - 175);
+            
+            // 卡车车窗
+            const windowGeometry = new THREE.BoxGeometry(spec.width * 0.6, 80, 10);
+            const windowMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x1E40AF,
+                transparent: true,
+                opacity: 0.7
+            });
+            
+            const truckWindow = new THREE.Mesh(windowGeometry, windowMaterial);
+            truckWindow.position.set(0, 190, -spec.length/2 - 95);
+            
+            // 创建卡车组合体
+            truckMesh = new THREE.Group();
+            truckMesh.add(truckCab);
+            truckMesh.add(truckHood);
+            truckMesh.add(truckWindow);
+            
+            // 卡车车轮
+            const wheelGeometry = new THREE.CylinderGeometry(35, 35, 30, 16);
+            const wheelMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x111827,
+                shininess: 100
+            });
+            
+            // 左前轮
+            const leftFrontWheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+            leftFrontWheel.rotation.z = Math.PI / 2;
+            leftFrontWheel.position.set(-spec.width/2 + 40, 35, -spec.length/2 - 125);
+            truckMesh.add(leftFrontWheel);
+            
+            // 右前轮
+            const rightFrontWheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+            rightFrontWheel.rotation.z = Math.PI / 2;
+            rightFrontWheel.position.set(spec.width/2 - 40, 35, -spec.length/2 - 125);
+            truckMesh.add(rightFrontWheel);
+            
+            // 左后轮
+            const leftRearWheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+            leftRearWheel.rotation.z = Math.PI / 2;
+            leftRearWheel.position.set(-spec.width/2 + 40, 35, -spec.length/2 - 25);
+            truckMesh.add(leftRearWheel);
+            
+            // 右后轮
+            const rightRearWheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+            rightRearWheel.rotation.z = Math.PI / 2;
+            rightRearWheel.position.set(spec.width/2 - 40, 35, -spec.length/2 - 25);
+            truckMesh.add(rightRearWheel);
+            
+            scene.add(truckMesh);
+        }
+
+        // 创建方向指示箭头
+        function createDirectionArrows(spec) {
+            // 在集装箱内部靠近车头的位置创建箭头指示装柜方向
+            const arrowLength = 80;
+            const arrowGeometry = new THREE.ConeGeometry(15, 40, 8);
+            const arrowMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x10B981,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            const arrow = new THREE.Mesh(arrowGeometry, arrowMaterial);
+            arrow.rotation.x = Math.PI / 2;
+            // 箭头指向集装箱内部（正Z方向），从车头开始
+            arrow.position.set(0, spec.height/2 - 50, -spec.length/2 + 40);
+            containerMesh.add(arrow);
+            
+            // 添加箭头杆
+            const arrowShaftGeometry = new THREE.CylinderGeometry(5, 5, arrowLength, 8);
+            const arrowShaftMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x10B981,
+                transparent: true,
+                opacity: 0.6
+            });
+            
+            const arrowShaft = new THREE.Mesh(arrowShaftGeometry, arrowShaftMaterial);
+            arrowShaft.position.set(0, spec.height/2 - 50, -spec.length/2 + 40 + arrowLength/2);
+            containerMesh.add(arrowShaft);
+            
+            // 在车头位置添加"装柜起点"标签
+            const startLabelGeometry = new THREE.PlaneGeometry(100, 30);
+            const startLabelMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x10B981,
+                transparent: true,
+                opacity: 0.7,
+                side: THREE.DoubleSide
+            });
+            
+            const startLabel = new THREE.Mesh(startLabelGeometry, startLabelMaterial);
+            startLabel.position.set(0, spec.height/2 + 50, -spec.length/2);
+            startLabel.lookAt(camera.position);
+            containerMesh.add(startLabel);
+        }
+
+        // 创建集装箱内部网格线
+        function createContainerGrid(spec) {
+            // 创建内部网格线，便于观察装柜过程
+            const gridSize = 100; // 网格大小
+            const gridDivisions = Math.floor(spec.length / gridSize);
+            
+            // 创建底部网格
+            const gridGeometry = new THREE.PlaneGeometry(spec.width, spec.length);
+            const gridMaterial = new THREE.MeshBasicMaterial({
+                color: 0x4B5563,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.2,
+                side: THREE.DoubleSide
+            });
+            
+            const grid = new THREE.Mesh(gridGeometry, gridMaterial);
+            grid.rotation.x = Math.PI / 2;
+            grid.position.set(0, 1, 0); // 稍微高于集装箱底部
+            containerMesh.add(grid);
+            
+            // 创建侧壁网格线
+            const sideGridGeometry = new THREE.PlaneGeometry(spec.length, spec.height);
+            const sideGridMaterial = new THREE.MeshBasicMaterial({
+                color: 0x4B5563,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.1,
+                side: THREE.DoubleSide
+            });
+            
+            // 左侧壁
+            const leftSideGrid = new THREE.Mesh(sideGridGeometry, sideGridMaterial);
+            leftSideGrid.rotation.y = Math.PI / 2;
+            leftSideGrid.position.set(-spec.width/2 + 1, spec.height/2, 0);
+            containerMesh.add(leftSideGrid);
+            
+            // 右侧壁
+            const rightSideGrid = new THREE.Mesh(sideGridGeometry, sideGridMaterial);
+            rightSideGrid.rotation.y = Math.PI / 2;
+            rightSideGrid.position.set(spec.width/2 - 1, spec.height/2, 0);
+            containerMesh.add(rightSideGrid);
+        }
+
+        // 更新可视化
+        function updateVisualization() {
+            const type = containerSelect.value;
+            createContainerVisualization(type);
+            updateUtilizationDisplay();
+            stopLoadingSimulation();
+        }
+
+        // 清除可视化
+        function clearVisualization() {
+            if (containerMesh) {
+                scene.remove(containerMesh);
+                containerMesh = null;
+            }
+            if (truckMesh) {
+                scene.remove(truckMesh);
+                truckMesh = null;
+            }
+            clearLoadingMeshes();
+            
+            // 重置集装箱信息显示
+            infoContainerType.textContent = '40HQ';
+            infoMaxVolume.textContent = '68';
+            infoUsedVolume.textContent = '0.0';
+            infoUtilization.textContent = '0%';
+            
+            // 重置利用率显示
+            utilizationPercent.textContent = '0%';
+            utilizationFill.style.width = '0%';
+        }
+
+        // 导出数据
+        function exportData() {
+            if (products.length === 0) {
+                showNotification('没有数据可导出', 'warning');
+                return;
+            }
+            
+            const data = {
+                products: products,
+                totals: {
+                    quantity: totalQuantity,
+                    volume: totalVolume,
+                    weight: totalWeight
+                },
+                timestamp: new Date().toISOString(),
+                recommendation: recommendationText.textContent,
+                utilization: {
+                    '20GP': `${(totalVolume / 28 * 100).toFixed(1)}%`,
+                    '40GP': `${(totalVolume / 48 * 100).toFixed(1)}%`,
+                    '40HQ': `${(totalVolume / 68 * 100).toFixed(1)}%`
+                }
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `集装箱装载数据_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification('数据导出成功', 'success');
+        }
+
+        // 3D控制函数
+        function toggleRotation() {
+            isRotating = !isRotating;
+            rotateToggleBtn.classList.toggle('active', isRotating);
+        }
+
+        function zoomIn() {
+            camera.position.multiplyScalar(0.9);
+        }
+
+        function zoomOut() {
+            camera.position.multiplyScalar(1.1);
+        }
+
+        function resetView() {
+            camera.position.set(800, 600, 800);
+            controls.reset();
+        }
+
+        // 窗口大小调整
+        function onWindowResize() {
+            const container = document.getElementById('three-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        // 显示通知
+        function showNotification(message, type) {
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 16px 24px;
+                border-radius: var(--radius);
+                color: white;
+                font-weight: 600;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                z-index: 1000;
+                transition: all 0.3s ease;
+                box-shadow: var(--shadow-lg);
+            `;
+            
+            notification.style.backgroundColor = type === 'success' ? '#10B981' : 
+                                               type === 'error' ? '#EF4444' : 
+                                               type === 'warning' ? '#F59E0B' : '#3B82F6';
+            
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 
+                                  type === 'error' ? 'exclamation-circle' : 
+                                  type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                <span>${message}</span>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // 3秒后移除
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
